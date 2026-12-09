@@ -1,0 +1,36 @@
+name: Publish daily Instagram post
+
+on:
+  schedule:
+    - cron: '0 15 * * *' # 18:00 Saudi time (GitHub may start it a few minutes late)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only show what would be posted'
+        type: boolean
+        default: true
+
+concurrency:
+  group: instagram-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Publish next post
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID || '28639802489027083' }}
+          IG_API_BASE: ${{ vars.IG_API_BASE }}
+          DAILY_LIMIT: ${{ vars.DAILY_LIMIT || '1' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        run: node scripts/publish-next.mjs
