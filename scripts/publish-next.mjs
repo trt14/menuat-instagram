@@ -3,7 +3,7 @@
 //
 // Env:
 //   IG_ACCESS_TOKEN  (secret)  long-lived Instagram token
-//   IG_USER_ID                 Instagram account id
+//   IG_USER_ID                 Instagram account id, default "me" (the token's own account)
 //   IG_API_BASE                default https://graph.instagram.com/v21.0
 //   DAILY_LIMIT                posts of this series per Saudi day, default 1
 //   DRY_RUN                    "true" = only print what would be posted
@@ -12,14 +12,14 @@
 import { readFile, appendFile } from 'node:fs/promises';
 
 const TOKEN = process.env.IG_ACCESS_TOKEN;
-const USER = process.env.IG_USER_ID;
+const USER = process.env.IG_USER_ID || 'me';
 const API = (process.env.IG_API_BASE || 'https://graph.instagram.com/v21.0').replace(/\/$/, '');
 const LIMIT = Number(process.env.DAILY_LIMIT || 1);
 const DRY = process.env.DRY_RUN === 'true';
 const IMG_BASE = (process.env.IMAGE_BASE_URL ||
   'https://raw.githubusercontent.com/trt14/menuat-instagram/main').replace(/\/$/, '');
 
-if (!TOKEN || !USER) fail('IG_ACCESS_TOKEN and IG_USER_ID must be set (repository secrets).');
+if (!TOKEN) fail('IG_ACCESS_TOKEN must be set (repository secret).');
 
 const firstLine = (s) => String(s || '').split('\n')[0].trim();
 // Saudi calendar day (UTC+3, no DST)
