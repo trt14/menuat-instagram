@@ -11,15 +11,21 @@
 
 import { readFile, appendFile } from 'node:fs/promises';
 
-const TOKEN = process.env.IG_ACCESS_TOKEN;
-const USER = process.env.IG_USER_ID || 'me';
-const API = (process.env.IG_API_BASE || 'https://graph.instagram.com/v21.0').replace(/\/$/, '');
+// Tolerate a pasted token with spaces, line breaks or quotes around it.
+const TOKEN = String(process.env.IG_ACCESS_TOKEN || '').replace(/[\s"'`]/g, '');
+// A Facebook Login token (EAA…) only works on graph.facebook.com, with the Instagram account id.
+const FB_TOKEN = TOKEN.startsWith('EAA');
+const USER = process.env.IG_USER_ID || (FB_TOKEN ? '17841461616906514' : 'me');
+const API = (process.env.IG_API_BASE ||
+  (FB_TOKEN ? 'https://graph.facebook.com/v21.0' : 'https://graph.instagram.com/v21.0')).replace(/\/$/, '');
 const LIMIT = Number(process.env.DAILY_LIMIT || 1);
 const DRY = process.env.DRY_RUN === 'true';
 const IMG_BASE = (process.env.IMAGE_BASE_URL ||
   'https://raw.githubusercontent.com/trt14/menuat-instagram/main').replace(/\/$/, '');
 
 if (!TOKEN) fail('IG_ACCESS_TOKEN must be set (repository secret).');
+for (const ev of ['unhandledRejection', 'uncaughtException']) process.on(ev, (e) => fail(e?.message || String(e)));
+console.log(`Token: ${TOKEN.length} chars, starts with "${TOKEN.slice(0, 4)}…"; API ${API}; account ${USER}`);
 
 const firstLine = (s) => String(s || '').split('\n')[0].trim();
 // Saudi calendar day (UTC+3, no DST)

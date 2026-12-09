@@ -2,7 +2,7 @@ name: Publish daily Instagram post
 
 on:
   schedule:
-    - cron: '0 15 * * *' # 18:00 Saudi time (GitHub may start it a few minutes late)
+    - cron: '0 17 * * *' # 20:00 Saudi time (GitHub may start it a few minutes late)
   workflow_dispatch:
     inputs:
       dry_run:
