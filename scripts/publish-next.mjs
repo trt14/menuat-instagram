@@ -7,6 +7,8 @@
 //   IG_API_BASE                default https://graph.instagram.com/v21.0
 //   DAILY_LIMIT                posts of this series per Saudi day, default 1
 //   DRY_RUN                    "true" = only print what would be posted
+//   PUBLISH_WINDOW             Saudi-time window posts may go out in, default "19:45-23:00"
+//   IGNORE_WINDOW              "true" = post now, whatever the time (manual runs only)
 //   IMAGE_BASE_URL             default raw GitHub URL of this repo's main branch
 
 import { readFile, appendFile } from 'node:fs/promises';
@@ -20,6 +22,8 @@ const API = (process.env.IG_API_BASE ||
   (FB_TOKEN ? 'https://graph.facebook.com/v21.0' : 'https://graph.instagram.com/v21.0')).replace(/\/$/, '');
 const LIMIT = Number(process.env.DAILY_LIMIT || 1);
 const DRY = process.env.DRY_RUN === 'true';
+const WINDOW = process.env.PUBLISH_WINDOW || '19:45-23:00';
+const IGNORE_WINDOW = process.env.IGNORE_WINDOW === 'true';
 const IMG_BASE = (process.env.IMAGE_BASE_URL ||
   'https://raw.githubusercontent.com/trt14/menuat-instagram/main').replace(/\/$/, '');
 
@@ -30,6 +34,18 @@ console.log(`Token: ${TOKEN.length} chars, starts with "${TOKEN.slice(0, 4)}…"
 const firstLine = (s) => String(s || '').split('\n')[0].trim();
 // Saudi calendar day (UTC+3, no DST)
 const riyadhDay = (d) => new Date(new Date(d).getTime() + 3 * 3600e3).toISOString().slice(0, 10);
+
+// GitHub often starts scheduled runs hours late (posts went out after midnight),
+// so a run only publishes inside the evening window; runs outside it do nothing.
+const toMin = (hm) => { const [h, m] = hm.trim().split(':').map(Number); return h * 60 + (m || 0); };
+const [winFrom, winTo] = WINDOW.split('-').map(toMin);
+const nowRiyadh = new Date(Date.now() + 3 * 3600e3);
+const nowMin = nowRiyadh.getUTCHours() * 60 + nowRiyadh.getUTCMinutes();
+const nowHM = nowRiyadh.toISOString().slice(11, 16);
+if (!IGNORE_WINDOW && !(nowMin >= winFrom && nowMin <= winTo)) {
+  await summary(`It is ${nowHM} Saudi time, outside the posting window ${WINDOW}. Nothing published.`);
+  process.exit(0);
+}
 
 function fail(msg) {
   console.error('::error::' + msg);

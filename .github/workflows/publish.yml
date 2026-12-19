@@ -2,17 +2,22 @@ name: Publish daily Instagram post
 
 on:
   schedule:
-    # 20:03 Saudi time, plus backups in case GitHub drops a scheduled run
-    # (the script posts at most once per Saudi day, so the backups never double-post)
-    - cron: '3 17 * * *'
-    - cron: '33 17 * * *'
-    - cron: '3 18 * * *'
+    # GitHub starts scheduled runs late, often by hours, so it is asked every hour.
+    # The script only posts between 19:45 and 23:00 Saudi time and at most once a
+    # Saudi day, so the runs that start outside that window do nothing.
+    # A scheduled task also starts this workflow at 19:57 Saudi time, so the post
+    # goes out about 8 PM on most days.
+    - cron: '7 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Only show what would be posted'
         type: boolean
         default: true
+      ignore_window:
+        description: 'Post even outside the 19:45-23:00 Saudi window'
+        type: boolean
+        default: false
 
 concurrency:
   group: instagram-publish
@@ -36,5 +41,7 @@ jobs:
           IG_USER_ID: ${{ vars.IG_USER_ID }}
           IG_API_BASE: ${{ vars.IG_API_BASE }}
           DAILY_LIMIT: ${{ vars.DAILY_LIMIT || '1' }}
+          PUBLISH_WINDOW: ${{ vars.PUBLISH_WINDOW || '19:45-23:00' }}
+          IGNORE_WINDOW: ${{ github.event_name == 'workflow_dispatch' && inputs.ignore_window && 'true' || 'false' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
         run: node scripts/publish-next.mjs
